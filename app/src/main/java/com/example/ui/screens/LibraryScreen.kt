@@ -43,6 +43,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -111,7 +112,7 @@ fun LibraryScreen(
                 onClick = { showCreateDialog = true },
                 colors = ButtonDefaults.buttonColors(
                     containerColor = AmberPrimary,
-                    contentColor = MatteBackground,
+                    contentColor = Color.White,
                 ),
                 shape = RoundedCornerShape(12.dp),
                 modifier = Modifier.testTag("create_playlist_button"),
@@ -138,7 +139,7 @@ fun LibraryScreen(
                     Text(
                         text = tab.label,
                         style = MaterialTheme.typography.labelLarge,
-                        color = if (selected) MatteBackground else TextSecondary,
+                        color = if (selected) Color.White else TextSecondary,
                         modifier = Modifier
                             .border(
                                 1.dp,
@@ -393,7 +394,7 @@ fun PlaylistDetailScreen(
             if (songs.isNotEmpty()) {
                 Button(
                     onClick = { onPlaySong(songs.first(), songs) },
-                    colors = ButtonDefaults.buttonColors(containerColor = AmberPrimary, contentColor = MatteBackground),
+                    colors = ButtonDefaults.buttonColors(containerColor = AmberPrimary, contentColor = Color.White),
                 ) {
                     Icon(Icons.Filled.PlayArrow, contentDescription = null)
                     Text("Play All")

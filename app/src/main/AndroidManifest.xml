@@ -53,7 +53,7 @@
 
         <receiver
             android:name=".widgets.NowPlayingPillWidgetReceiver"
-            android:exported="false"
+            android:exported="true"
             android:label="Edge · Now Playing Pill">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
@@ -65,7 +65,7 @@
 
         <receiver
             android:name=".widgets.VinylHeroPlayerWidgetReceiver"
-            android:exported="false"
+            android:exported="true"
             android:label="Edge · Vinyl Hero Player">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
@@ -77,7 +77,7 @@
 
         <receiver
             android:name=".widgets.LiveLyricsWidgetReceiver"
-            android:exported="false"
+            android:exported="true"
             android:label="Edge · Live Synced Lyrics">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
@@ -89,7 +89,7 @@
 
         <receiver
             android:name=".widgets.EightDAudioDspWidgetReceiver"
-            android:exported="false"
+            android:exported="true"
             android:label="Edge · 8D &amp; EQ Control">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
@@ -101,7 +101,7 @@
 
         <receiver
             android:name=".widgets.QuickMixesWidgetReceiver"
-            android:exported="false"
+            android:exported="true"
             android:label="Edge · Quick Mixes">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
@@ -113,7 +113,7 @@
 
         <receiver
             android:name=".widgets.SmartFilterSleepWidgetReceiver"
-            android:exported="false"
+            android:exported="true"
             android:label="Edge · Music Filter &amp; Timer">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />

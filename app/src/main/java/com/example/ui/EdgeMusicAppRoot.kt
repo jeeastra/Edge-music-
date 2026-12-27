@@ -26,6 +26,7 @@ import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.LibraryMusic
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.LibraryMusic
 import androidx.compose.material.icons.outlined.Search
@@ -49,7 +50,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -67,7 +67,6 @@ import com.example.WidgetLaunchRequest
 import com.example.model.Song
 import com.example.ui.components.MiniPlayerBar
 import com.example.ui.navigation.AppRoute
-import com.example.widgets.WidgetIntentExtras
 import com.example.ui.screens.CreatePlaylistDialog
 import com.example.ui.screens.HomeScreen
 import com.example.ui.screens.LibraryScreen
@@ -78,12 +77,13 @@ import com.example.ui.screens.SearchScreen
 import com.example.ui.screens.SettingsScreen
 import com.example.ui.screens.SoundSettingsScreen
 import com.example.ui.theme.AmberPrimary
-import com.example.ui.theme.BorderSubtle
 import com.example.ui.theme.MatteBackground
+import com.example.ui.theme.StatusError
 import com.example.ui.theme.SurfaceCard
 import com.example.ui.theme.SurfaceElevated
 import com.example.ui.theme.TextPrimary
 import com.example.ui.theme.TextSecondary
+import com.example.widgets.WidgetIntentExtras
 
 private data class BottomNavTab(
     val route: AppRoute,
@@ -118,6 +118,7 @@ fun EdgeMusicAppRoot(
     val playlists by viewModel.playlists.collectAsStateWithLifecycle()
     val activeLyrics by viewModel.activeLyrics.collectAsStateWithLifecycle()
     val isFetchingLyrics by viewModel.isFetchingLyrics.collectAsStateWithLifecycle()
+    val isFetchingArtwork by viewModel.isFetchingArtwork.collectAsStateWithLifecycle()
     val syncedLyricsCount by viewModel.syncedLyricsCount.collectAsStateWithLifecycle()
     val totalCachedLyricsCount by viewModel.totalCachedLyricsCount.collectAsStateWithLifecycle()
 
@@ -206,11 +207,12 @@ fun EdgeMusicAppRoot(
             if (showBottomChrome) {
                 Column(modifier = Modifier.fillMaxWidth()) {
                     playbackState.currentSong?.let { currentSong ->
+                        val progress by viewModel.progressState.collectAsStateWithLifecycle()
                         MiniPlayerBar(
                             song = currentSong,
                             isPlaying = playbackState.isPlaying,
-                            positionMs = playbackState.positionMs,
-                            durationMs = playbackState.durationMs,
+                            positionMs = progress.positionMs,
+                            durationMs = progress.durationMs,
                             onOpenNowPlaying = { navController.navigate(AppRoute.NowPlaying) },
                             onTogglePlayPause = { viewModel.togglePlayPause() },
                             onNext = { viewModel.nextTrack() },
@@ -345,9 +347,12 @@ fun EdgeMusicAppRoot(
                         sleepTimerRemainingMs = playbackState.sleepTimerRemainingMs,
                         syncedLyricsCount = syncedLyricsCount,
                         totalCachedLyricsCount = totalCachedLyricsCount,
+                        isFetchingArtwork = isFetchingArtwork,
                         onToggleSmartFilter = { viewModel.setSmartFilterEnabled(it) },
                         onSetFolderRule = { folder, mode -> viewModel.setFolderRule(folder, mode) },
                         onSyncLyricsNow = { viewModel.syncAllLyricsNow() },
+                        onRefreshArtwork = { viewModel.refreshMissingArtwork() },
+                        onRestoreHiddenTracks = { viewModel.restoreHiddenTracks() },
                         onOpenSoundSettings = { navController.navigate(AppRoute.SoundSettings) },
                         onStartSleepTimer = { viewModel.startSleepTimer(it) },
                         onSetPlaybackSpeed = { viewModel.setPlaybackSpeed(it) },
@@ -356,9 +361,11 @@ fun EdgeMusicAppRoot(
                 }
 
                 composable<AppRoute.NowPlaying> {
+                    val playbackProgress by viewModel.progressState.collectAsStateWithLifecycle()
                     val currentId = playbackState.currentSong?.id
                     NowPlayingScreen(
                         playbackState = playbackState,
+                        playbackProgress = playbackProgress,
                         audioSettings = audioSettings,
                         isFavorite = currentId != null && currentId in favoriteIds,
                         onBack = { navController.popBackStack() },
@@ -378,8 +385,10 @@ fun EdgeMusicAppRoot(
                 }
 
                 composable<AppRoute.LiveLyrics> {
+                    val playbackProgress by viewModel.progressState.collectAsStateWithLifecycle()
                     LiveLyricsScreen(
                         playbackState = playbackState,
+                        playbackProgress = playbackProgress,
                         lyrics = activeLyrics,
                         isFetching = isFetchingLyrics,
                         onBack = { navController.popBackStack() },
@@ -390,9 +399,11 @@ fun EdgeMusicAppRoot(
                 }
 
                 composable<AppRoute.SoundSettings> {
+                    val playbackProgress by viewModel.progressState.collectAsStateWithLifecycle()
                     SoundSettingsScreen(
                         audioSettings = audioSettings,
                         playbackState = playbackState,
+                        playbackProgress = playbackProgress,
                         onBack = { navController.popBackStack() },
                         onSetEightDEnabled = { viewModel.setEightDEnabled(it) },
                         onSetEightDRotationSeconds = { viewModel.setEightDRotationSeconds(it) },
@@ -411,7 +422,7 @@ fun EdgeMusicAppRoot(
         }
     }
 
-    // Add-to-Playlist bottom sheet
+    // Track options bottom sheet: Add to Playlist or Hide non-song
     songForPlaylistSheet?.let { targetSong ->
         ModalBottomSheet(
             onDismissRequest = { songForPlaylistSheet = null },
@@ -424,7 +435,7 @@ fun EdgeMusicAppRoot(
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 Text(
-                    text = "Add \"${targetSong.title}\" to Playlist",
+                    text = "Track Options · \"${targetSong.title}\"",
                     style = MaterialTheme.typography.titleMedium,
                     color = TextPrimary,
                 )
@@ -433,7 +444,7 @@ fun EdgeMusicAppRoot(
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(14.dp))
                         .clickable { showCreatePlaylistForSong = true },
-                    color = AmberPrimary.copy(alpha = 0.14f),
+                    color = AmberPrimary.copy(alpha = 0.12f),
                 ) {
                     Row(
                         modifier = Modifier.padding(14.dp),
@@ -463,6 +474,33 @@ fun EdgeMusicAppRoot(
                         ) {
                             Text(pl.name, style = MaterialTheme.typography.titleSmall, color = TextPrimary)
                             Text("${pl.trackCount} tracks", style = MaterialTheme.typography.bodySmall, color = TextSecondary)
+                        }
+                    }
+                }
+
+                Surface(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(14.dp))
+                        .clickable {
+                            viewModel.hideTrack(targetSong)
+                            songForPlaylistSheet = null
+                        },
+                    color = StatusError.copy(alpha = 0.10f),
+                ) {
+                    Row(
+                        modifier = Modifier.padding(14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(Icons.Filled.VisibilityOff, contentDescription = null, tint = StatusError)
+                        Spacer(Modifier.width(8.dp))
+                        Column {
+                            Text("Not a Song · Hide Track", style = MaterialTheme.typography.titleSmall, color = StatusError)
+                            Text(
+                                text = "Remove voice clips, TTS, or YouTube audio from library",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = TextSecondary,
+                            )
                         }
                     }
                 }

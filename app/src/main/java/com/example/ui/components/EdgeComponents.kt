@@ -39,14 +39,15 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import coil.compose.SubcomposeAsyncImage
+import coil.compose.AsyncImage
+import coil.request.ImageRequest
 import com.example.model.Song
-import com.example.ui.theme.AmberCopper
 import com.example.ui.theme.AmberPrimary
 import com.example.ui.theme.BorderSubtle
 import com.example.ui.theme.SurfaceCard
@@ -63,50 +64,36 @@ fun AlbumArtwork(
     cornerRadius: Dp = 14.dp,
     fallbackTitle: String = "",
 ) {
+    val context = LocalContext.current
     Box(
         modifier = modifier
             .clip(RoundedCornerShape(cornerRadius))
             .background(
                 Brush.linearGradient(
-                    colors = listOf(Color(0xFF232028), Color(0xFF17171B), Color(0xFF2B2118)),
+                    colors = listOf(Color(0xFF111C28), Color(0xFF0E2623)),
                 )
             )
             .border(1.dp, BorderSubtle, RoundedCornerShape(cornerRadius)),
         contentAlignment = Alignment.Center,
     ) {
+        Icon(
+            imageVector = Icons.Filled.MusicNote,
+            contentDescription = fallbackTitle.ifBlank { null },
+            tint = AmberPrimary.copy(alpha = 0.75f),
+            modifier = Modifier.size(26.dp),
+        )
         if (uri != null) {
-            SubcomposeAsyncImage(
-                model = uri,
+            AsyncImage(
+                model = ImageRequest.Builder(context)
+                    .data(uri)
+                    .size(320)
+                    .crossfade(150)
+                    .build(),
                 contentDescription = contentDescription,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize(),
-                error = { ArtworkFallbackGlyph(fallbackTitle) },
-                loading = { ArtworkFallbackGlyph(fallbackTitle) },
             )
-        } else {
-            ArtworkFallbackGlyph(fallbackTitle)
         }
-    }
-}
-
-@Composable
-private fun ArtworkFallbackGlyph(title: String) {
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(
-                Brush.radialGradient(
-                    colors = listOf(AmberCopper.copy(alpha = 0.25f), Color.Transparent),
-                )
-            ),
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(
-            imageVector = Icons.Filled.MusicNote,
-            contentDescription = title.ifBlank { null },
-            tint = AmberPrimary.copy(alpha = 0.85f),
-            modifier = Modifier.size(28.dp),
-        )
     }
 }
 
@@ -135,7 +122,7 @@ fun SongRowItem(
                 .fillMaxWidth()
                 .border(
                     width = 1.dp,
-                    color = if (isCurrent) AmberPrimary.copy(alpha = 0.45f) else BorderSubtle.copy(alpha = 0.5f),
+                    color = if (isCurrent) AmberPrimary.copy(alpha = 0.55f) else BorderSubtle,
                     shape = RoundedCornerShape(16.dp),
                 )
                 .padding(horizontal = 12.dp, vertical = 10.dp),
@@ -154,13 +141,13 @@ fun SongRowItem(
                         modifier = Modifier
                             .fillMaxSize()
                             .clip(RoundedCornerShape(12.dp))
-                            .background(Color.Black.copy(alpha = 0.45f)),
+                            .background(Color(0x880F172A)),
                         contentAlignment = Alignment.Center,
                     ) {
                         Icon(
                             imageVector = if (isPlaying) Icons.Filled.GraphicEq else Icons.Filled.PlayArrow,
                             contentDescription = null,
-                            tint = AmberPrimary,
+                            tint = Color.White,
                             modifier = Modifier.size(22.dp),
                         )
                     }
@@ -192,13 +179,13 @@ fun SongRowItem(
                     )
                     if (song.isLosslessFormat) {
                         Surface(
-                            color = AmberPrimary.copy(alpha = 0.14f),
+                            color = com.example.ui.theme.AmberCopper.copy(alpha = 0.16f),
                             shape = RoundedCornerShape(6.dp),
                         ) {
                             Text(
                                 text = "FLAC",
                                 style = MaterialTheme.typography.labelSmall,
-                                color = AmberPrimary,
+                                color = com.example.ui.theme.AmberCopper,
                                 modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp),
                             )
                         }
@@ -262,11 +249,13 @@ fun MiniPlayerBar(
             .clip(RoundedCornerShape(18.dp))
             .clickable(onClick = onOpenNowPlaying)
             .testTag("mini_player_bar"),
-        color = SurfaceElevated,
+        color = SurfaceCard,
         shape = RoundedCornerShape(18.dp),
-        tonalElevation = 4.dp,
+        shadowElevation = 4.dp,
     ) {
-        Column {
+        Column(
+            modifier = Modifier.border(1.dp, BorderSubtle, RoundedCornerShape(18.dp)),
+        ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -312,7 +301,7 @@ fun MiniPlayerBar(
                         Icon(
                             imageVector = if (isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
                             contentDescription = if (isPlaying) "Pause" else "Play",
-                            tint = Color(0xFF0D0D0F),
+                            tint = Color.White,
                             modifier = Modifier.size(20.dp),
                         )
                     }

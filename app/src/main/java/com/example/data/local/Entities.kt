@@ -54,3 +54,18 @@ data class FolderRuleEntity(
     val folderName: String,
     val mode: String, // "INCLUDED" or "EXCLUDED"
 )
+
+@Entity(tableName = "artwork_cache")
+data class ArtworkCacheEntity(
+    @PrimaryKey val songId: Long,
+    val localFilePath: String?, // null if checked and unavailable
+    val hasLocalArt: Boolean,
+    val updatedAt: Long,
+)
+
+@Entity(tableName = "excluded_tracks")
+data class ExcludedTrackEntity(
+    @PrimaryKey val songId: Long,
+    val title: String,
+    val excludedAt: Long = System.currentTimeMillis(),
+)

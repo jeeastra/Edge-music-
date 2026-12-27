@@ -56,6 +56,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.audio.PlaybackProgressState
 import com.example.audio.PlaybackUiState
 import com.example.model.LrcParser
 import com.example.model.TrackLyrics
@@ -73,6 +74,7 @@ import com.example.ui.theme.TextTertiary
 @Composable
 fun LiveLyricsScreen(
     playbackState: PlaybackUiState,
+    playbackProgress: PlaybackProgressState,
     lyrics: TrackLyrics,
     isFetching: Boolean,
     onBack: () -> Unit,
@@ -83,8 +85,8 @@ fun LiveLyricsScreen(
     val song = playbackState.currentSong
     val listState = rememberLazyListState()
 
-    val activeIndex = remember(lyrics.syncedLines, playbackState.positionMs) {
-        LrcParser.activeLineIndex(lyrics.syncedLines, playbackState.positionMs)
+    val activeIndex = remember(lyrics.syncedLines, playbackProgress.positionMs) {
+        LrcParser.activeLineIndex(lyrics.syncedLines, playbackProgress.positionMs)
     }
 
     LaunchedEffect(activeIndex) {
@@ -291,7 +293,7 @@ fun LiveLyricsScreen(
                         Spacer(Modifier.height(16.dp))
                         Button(
                             onClick = onRefreshLyrics,
-                            colors = ButtonDefaults.buttonColors(containerColor = AmberPrimary, contentColor = MatteBackground),
+                            colors = ButtonDefaults.buttonColors(containerColor = AmberPrimary, contentColor = Color.White),
                         ) {
                             Icon(Icons.Filled.Sync, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(6.dp))
@@ -304,7 +306,7 @@ fun LiveLyricsScreen(
 
         // Bottom Audio Waveform Visualizer + Sync Indicator
         WaveformVisualizer(
-            bars = playbackState.waveformBars,
+            bars = playbackProgress.waveformBars,
             modifier = Modifier
                 .fillMaxWidth()
                 .height(64.dp),

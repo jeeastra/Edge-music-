@@ -31,10 +31,14 @@ import androidx.compose.material.icons.filled.Bedtime
 import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material.icons.filled.Widgets
+import androidx.compose.material.icons.filled.ImageSearch
+import androidx.compose.material.icons.filled.Restore
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
@@ -45,6 +49,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
@@ -77,9 +82,12 @@ fun SettingsScreen(
     sleepTimerRemainingMs: Long?,
     syncedLyricsCount: Int,
     totalCachedLyricsCount: Int,
+    isFetchingArtwork: Boolean,
     onToggleSmartFilter: (Boolean) -> Unit,
     onSetFolderRule: (DiscoveredFolder, FolderRuleMode?) -> Unit,
     onSyncLyricsNow: () -> Unit,
+    onRefreshArtwork: () -> Unit,
+    onRestoreHiddenTracks: () -> Unit,
     onOpenSoundSettings: () -> Unit,
     onStartSleepTimer: (Int) -> Unit,
     onSetPlaybackSpeed: (Float) -> Unit,
@@ -153,7 +161,7 @@ fun SettingsScreen(
                         Column(modifier = Modifier.weight(1f)) {
                             Text("Smart Music-Only Filter", style = MaterialTheme.typography.titleMedium, color = TextPrimary)
                             Text(
-                                text = "Excludes WhatsApp audio, call recordings, voice notes, and system tones using metadata & folder rules (keeps short songs).",
+                                text = "Excludes WhatsApp audio, call recordings, ElevenLabs/AI voices, YouTube Audio Library, and system tones.",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = TextSecondary,
                             )
@@ -163,7 +171,7 @@ fun SettingsScreen(
                             onCheckedChange = onToggleSmartFilter,
                             modifier = Modifier.testTag("settings_smart_filter_switch"),
                             colors = SwitchDefaults.colors(
-                                checkedThumbColor = MatteBackground,
+                                checkedThumbColor = Color.White,
                                 checkedTrackColor = AmberPrimary,
                             ),
                         )
@@ -174,6 +182,30 @@ fun SettingsScreen(
                         style = MaterialTheme.typography.labelMedium,
                         color = AmberPrimary,
                     )
+                    Spacer(Modifier.height(10.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(
+                            onClick = onRefreshArtwork,
+                            enabled = !isFetchingArtwork,
+                            shape = RoundedCornerShape(12.dp),
+                        ) {
+                            if (isFetchingArtwork) {
+                                CircularProgressIndicator(color = AmberPrimary, strokeWidth = 2.dp, modifier = Modifier.size(16.dp))
+                            } else {
+                                Icon(Icons.Filled.ImageSearch, contentDescription = null, modifier = Modifier.size(16.dp))
+                            }
+                            Spacer(Modifier.width(6.dp))
+                            Text(if (isFetchingArtwork) "Fetching Covers..." else "Download Covers")
+                        }
+                        OutlinedButton(
+                            onClick = onRestoreHiddenTracks,
+                            shape = RoundedCornerShape(12.dp),
+                        ) {
+                            Icon(Icons.Filled.Restore, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text("Restore Hidden")
+                        }
+                    }
                 }
             }
         }
@@ -418,7 +450,7 @@ private fun RulePill(
         Text(
             text = label,
             style = MaterialTheme.typography.labelMedium,
-            color = if (selected) MatteBackground else TextSecondary,
+            color = if (selected) Color.White else TextSecondary,
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
         )
     }
@@ -437,7 +469,7 @@ private fun HomeWidgetsShowcaseCard() {
     val widgets = listOf(
         HomeWidgetSpec(
             title = "Now Playing Pill",
-            subtitle = "Compact matte-dark bar with artwork & transport controls",
+            subtitle = "Matte dark bar with blue-green accents, artwork & transport controls",
             sizeLabel = "4×1",
             receiverClass = NowPlayingPillWidgetReceiver::class.java,
         ),
@@ -539,7 +571,7 @@ private fun HomeWidgetsShowcaseCard() {
                                     Toast.makeText(context, "Long-press your home screen to add ${spec.title}", Toast.LENGTH_SHORT).show()
                                 }
                             },
-                            colors = ButtonDefaults.buttonColors(containerColor = AmberPrimary, contentColor = MatteBackground),
+                            colors = ButtonDefaults.buttonColors(containerColor = AmberPrimary, contentColor = Color.White),
                             shape = RoundedCornerShape(10.dp),
                             contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
                         ) {

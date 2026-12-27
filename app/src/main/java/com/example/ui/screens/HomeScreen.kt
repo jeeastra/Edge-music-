@@ -285,7 +285,7 @@ fun HomeScreen(
                             Text(
                                 text = chip.label,
                                 style = MaterialTheme.typography.labelLarge,
-                                color = if (selected) MatteBackground else TextSecondary,
+                                color = if (selected) Color.White else TextSecondary,
                                 modifier = Modifier
                                     .border(
                                         width = 1.dp,
@@ -406,7 +406,7 @@ fun HomeScreen(
                         Icon(
                             imageVector = Icons.Filled.Lyrics,
                             contentDescription = null,
-                            tint = AmberPrimary,
+                            tint = AmberCopper,
                             modifier = Modifier.size(14.dp),
                         )
                         Text(
@@ -486,7 +486,7 @@ private fun MixFeatureCard(
                     fallbackTitle = title,
                 )
                 Surface(
-                    color = Color.Black.copy(alpha = 0.65f),
+                    color = MatteBackground.copy(alpha = 0.82f),
                     shape = RoundedCornerShape(8.dp),
                     modifier = Modifier
                         .align(Alignment.TopStart)
@@ -495,7 +495,7 @@ private fun MixFeatureCard(
                     Text(
                         text = badge,
                         style = MaterialTheme.typography.labelSmall,
-                        color = AmberPrimary,
+                        color = AmberCopper,
                         modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp),
                     )
                 }
@@ -531,7 +531,11 @@ private fun PermissionCard(onGrantClick: () -> Unit) {
                 .border(1.dp, AmberPrimary.copy(alpha = 0.35f), RoundedCornerShape(22.dp))
                 .background(
                     Brush.verticalGradient(
-                        colors = listOf(AmberCopper.copy(alpha = 0.12f), Color.Transparent),
+                        colors = listOf(
+                            AmberPrimary.copy(alpha = 0.14f),
+                            AmberCopper.copy(alpha = 0.08f),
+                            Color.Transparent,
+                        ),
                     )
                 )
                 .padding(24.dp),
@@ -568,7 +572,7 @@ private fun PermissionCard(onGrantClick: () -> Unit) {
                 onClick = onGrantClick,
                 colors = ButtonDefaults.buttonColors(
                     containerColor = AmberPrimary,
-                    contentColor = MatteBackground,
+                    contentColor = Color.White,
                 ),
                 shape = RoundedCornerShape(14.dp),
                 modifier = Modifier
@@ -628,14 +632,14 @@ private fun EmptyMusicStateCard(
                 if (selectedChip != HomeFilterChip.ALL) {
                     Button(
                         onClick = onResetChip,
-                        colors = ButtonDefaults.buttonColors(containerColor = AmberPrimary, contentColor = MatteBackground),
+                        colors = ButtonDefaults.buttonColors(containerColor = AmberPrimary, contentColor = Color.White),
                     ) {
                         Text("Show All")
                     }
                 } else {
                     Button(
                         onClick = onRescan,
-                        colors = ButtonDefaults.buttonColors(containerColor = AmberPrimary, contentColor = MatteBackground),
+                        colors = ButtonDefaults.buttonColors(containerColor = AmberPrimary, contentColor = Color.White),
                     ) {
                         Text("Rescan")
                     }

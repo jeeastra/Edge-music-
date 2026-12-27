@@ -63,6 +63,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.Player
+import com.example.audio.PlaybackProgressState
 import com.example.audio.PlaybackUiState
 import com.example.model.AudioSettingsState
 import com.example.model.Song
@@ -81,6 +82,7 @@ import com.example.ui.theme.TextSecondary
 @Composable
 fun NowPlayingScreen(
     playbackState: PlaybackUiState,
+    playbackProgress: PlaybackProgressState,
     audioSettings: AudioSettingsState,
     isFavorite: Boolean,
     onBack: () -> Unit,
@@ -103,8 +105,8 @@ fun NowPlayingScreen(
     var showSleepSheet by remember { mutableStateOf(false) }
     var showSpeedSheet by remember { mutableStateOf(false) }
 
-    val durationMs = playbackState.durationMs.coerceAtLeast(1L)
-    val displayedPositionMs = if (isDraggingSlider) dragPositionMs.toLong() else playbackState.positionMs
+    val durationMs = playbackProgress.durationMs.coerceAtLeast(1L)
+    val displayedPositionMs = if (isDraggingSlider) dragPositionMs.toLong() else playbackProgress.positionMs
 
     Column(
         modifier = Modifier
@@ -167,7 +169,7 @@ fun NowPlayingScreen(
             return@Column
         }
 
-        // Large centered Album Art with Warm Amber Ambient Glow
+        // Large centered Album Art with Blue-Green Ambient Glow
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -177,8 +179,8 @@ fun NowPlayingScreen(
                     drawCircle(
                         brush = Brush.radialGradient(
                             colors = listOf(
-                                AmberCopper.copy(alpha = 0.34f),
-                                AmberPrimary.copy(alpha = 0.14f),
+                                AmberPrimary.copy(alpha = 0.34f),
+                                AmberCopper.copy(alpha = 0.20f),
                                 Color.Transparent,
                             ),
                             radius = size.maxDimension * 0.72f,
@@ -236,9 +238,9 @@ fun NowPlayingScreen(
             },
             valueRange = 0f..durationMs.toFloat(),
             colors = SliderDefaults.colors(
-                thumbColor = TextPrimary,
+                thumbColor = AmberPrimary,
                 activeTrackColor = AmberPrimary,
-                inactiveTrackColor = SurfaceElevated,
+                inactiveTrackColor = BorderSubtle,
             ),
             modifier = Modifier
                 .fillMaxWidth()
@@ -302,13 +304,17 @@ fun NowPlayingScreen(
                     modifier = Modifier
                         .size(66.dp)
                         .clip(CircleShape)
-                        .background(TextPrimary),
+                        .background(
+                            Brush.linearGradient(
+                                colors = listOf(AmberPrimary, AmberCopper),
+                            )
+                        ),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
                         imageVector = if (playbackState.isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
                         contentDescription = if (playbackState.isPlaying) "Pause" else "Play",
-                        tint = MatteBackground,
+                        tint = Color.White,
                         modifier = Modifier.size(34.dp),
                     )
                 }
@@ -359,7 +365,7 @@ fun NowPlayingScreen(
                 Icon(
                     imageVector = Icons.Filled.HighQuality,
                     contentDescription = null,
-                    tint = AmberPrimary,
+                    tint = AmberCopper,
                     modifier = Modifier.size(16.dp),
                 )
                 Text(
@@ -492,7 +498,7 @@ fun NowPlayingScreen(
                         Text(
                             text = "${speed}x",
                             style = MaterialTheme.typography.titleMedium,
-                            color = if (selected) MatteBackground else TextPrimary,
+                            color = if (selected) Color.White else TextPrimary,
                             modifier = Modifier.padding(16.dp),
                         )
                     }

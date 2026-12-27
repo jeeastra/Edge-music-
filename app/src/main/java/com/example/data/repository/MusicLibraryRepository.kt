@@ -5,6 +5,7 @@ import android.content.Context
 import android.net.Uri
 import android.os.Build
 import android.provider.MediaStore
+import com.example.data.local.ExcludedTrackEntity
 import com.example.data.local.FolderRuleDao
 import com.example.data.local.FolderRuleEntity
 import com.example.model.DiscoveredFolder
@@ -26,6 +27,7 @@ class MusicLibraryRepository(
     )
 
     private val excludedPathSegments = listOf(
+        // Messengers & Recorders
         "whatsapp audio",
         "whatsapp voice notes",
         "whatsapp/media/whatsapp audio",
@@ -49,11 +51,78 @@ class MusicLibraryRepository(
         "telegram/telegram audio",
         "miui/sound_recorder",
         "system/media/audio",
+        "screenrecord",
+        // AI Voice Generators & TTS
+        "elevenlabs",
+        "eleven_labs",
+        "eleven labs",
+        "11labs",
+        "text-to-speech",
+        "text_to_speech",
+        "/tts",
+        "tts_audio",
+        "voiceover",
+        "voice-over",
+        "voice_over",
+        "narration",
+        "narrator",
+        "murf",
+        "playht",
+        "speechify",
+        "wellsaid",
+        "naturalreaders",
+        "voicemaker",
+        "openai_tts",
+        // YouTube Audio Library, Stock SFX & Video Editors
+        "youtube audio library",
+        "yt audio library",
+        "youtube_audio",
+        "youtubelibrary",
+        "yt_library",
+        "audio library",
+        "royalty free",
+        "royalty-free",
+        "sound effect",
+        "sound_effect",
+        "/sfx",
+        "capcut",
+        "inshot",
+        "kinemaster",
+        "powerdirector",
+        "filmora",
+        "alight motion",
+        "vn video",
+    )
+
+    private val blockedMetadataKeywords = listOf(
+        "elevenlabs",
+        "eleven labs",
+        "11labs",
+        "youtube audio library",
+        "yt audio library",
+        "audio library",
+        "youtube library",
+        "text to speech",
+        "text-to-speech",
+        "voiceover",
+        "voice-over",
+        "voice note",
+        "call recording",
+        "sound effect",
+        "royalty free",
+        "no copyright sound",
+        "speechify",
+        "murf.ai",
+        "play.ht",
     )
 
     private val voiceFilenameRegex = Regex(
-        pattern = """^(ptt[-_]|aud[-_]\d+.*wa|call[_@-]|recording[_ -]|voice[_ -]|vn[-_]|record\d+)""",
+        pattern = """^(ptt[-_]|aud[-_]\d+.*wa|call[_@-]|recording[_ -]|voice[_ -]|vn[-_]|record\d+|elevenlabs|eleven_labs|11labs|tts[_-]|speech[_-]|narration[_-]|yt[_-]?audio|audio[_-]\d{8,}|vid[_-]\d+)""",
         option = RegexOption.IGNORE_CASE,
+    )
+
+    private val genericNonMusicDirs = setOf(
+        "download", "downloads", "documents", "dcim", "movies", "pictures", "temp", "tmp", "cache"
     )
 
     private val voiceMimeTypes = setOf(
@@ -68,6 +137,7 @@ class MusicLibraryRepository(
 
     suspend fun scanDeviceLibrary(smartFilterEnabled: Boolean): ScanResult = withContext(Dispatchers.IO) {
         val rules = folderRuleDao.getFolderRulesOnce().associateBy { it.folderPath }
+        val excludedTrackIds = folderRuleDao.getExcludedTrackIdsOnce().toSet()
         val songs = mutableListOf<Song>()
         val folderBuckets = linkedMapOf<String, MutableList<Pair<Song, Boolean>>>()
         var totalScanned = 0
@@ -142,7 +212,8 @@ class MusicLibraryRepository(
                     val id = cursor.getLong(idCol)
                     val title = cursor.getString(titleCol)?.takeIf { it.isNotBlank() } ?: "Unknown Track"
                     val rawArtist = cursor.getString(artistCol)
-                    val artist = if (rawArtist.isNullOrBlank() || rawArtist == "<unknown>") "Unknown Artist" else rawArtist
+                    val hasKnownArtist = !rawArtist.isNullOrBlank() && rawArtist != "<unknown>"
+                    val artist = if (!hasKnownArtist) "Unknown Artist" else rawArtist!!
                     val rawAlbum = cursor.getString(albumCol)
                     val album = if (rawAlbum.isNullOrBlank() || rawAlbum == "<unknown>") "Single" else rawAlbum
                     val albumId = cursor.getLong(albumIdCol)
@@ -176,14 +247,28 @@ class MusicLibraryRepository(
 
                     val lowerPath = "$filePath $relPath".lowercase()
                     val fileName = file?.nameWithoutExtension ?: title
+                    val combinedMeta = "${title.lowercase()} ${artist.lowercase()} ${album.lowercase()} ${fileName.lowercase()}"
+
                     val isVoiceCodec = mimeType.lowercase() in voiceMimeTypes
                     val isExcludedFolder = excludedPathSegments.any { lowerPath.contains(it) }
                     val isVoiceFilename = voiceFilenameRegex.containsMatchIn(fileName)
+                    val isBlockedKeyword = blockedMetadataKeywords.any { combinedMeta.contains(it) }
                     val isSystemTone = isRingtone || isAlarm || isNotification || isPodcast || isAudiobook || isRecording
 
-                    // Non-duration smart filter: relies strictly on MediaStore flags, folder taxonomy,
-                    // codec types, and voice-memo naming patterns so short songs are preserved.
-                    val autoExcluded = isSystemTone || isVoiceCodec || isExcludedFolder || isVoiceFilename || !isMusic
+                    // Untagged raw audio sitting in generic Download/Documents folders (typical of ElevenLabs,
+                    // TTS generators, WhatsApp forwards, and screen/voice clips) is excluded unless it has
+                    // song metadata ("Artist" tag or "Artist - Title" filename).
+                    val isInGenericDir = folderName.lowercase() in genericNonMusicDirs
+                    val hasArtistTitlePattern = fileName.contains(" - ") || title.contains(" - ")
+                    val isUntaggedNonMusicClip = !hasKnownArtist && isInGenericDir && !hasArtistTitlePattern
+
+                    val autoExcluded = isSystemTone ||
+                        isVoiceCodec ||
+                        isExcludedFolder ||
+                        isVoiceFilename ||
+                        isBlockedKeyword ||
+                        isUntaggedNonMusicClip ||
+                        !isMusic
 
                     val contentUri = ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, id)
                     val albumArtUri = ContentUris.withAppendedId(
@@ -211,9 +296,12 @@ class MusicLibraryRepository(
 
                     folderBuckets.getOrPut(folderPath) { mutableListOf() }.add(song to autoExcluded)
 
+                    val isManuallyHiddenTrack = id in excludedTrackIds
                     val rule = rules[folderPath]?.mode
-                    val shouldInclude = when (rule) {
-                        FolderRuleMode.INCLUDED.name -> !isVoiceCodec
+                    val shouldInclude = if (isManuallyHiddenTrack) {
+                        false
+                    } else when (rule) {
+                        FolderRuleMode.INCLUDED.name -> !isVoiceCodec && !isBlockedKeyword
                         FolderRuleMode.EXCLUDED.name -> false
                         else -> if (smartFilterEnabled) !autoExcluded else true
                     }
@@ -262,5 +350,13 @@ class MusicLibraryRepository(
                 )
             )
         }
+    }
+
+    suspend fun hideTrack(song: Song) {
+        folderRuleDao.excludeTrack(ExcludedTrackEntity(songId = song.id, title = song.title))
+    }
+
+    suspend fun restoreAllHiddenTracks() {
+        folderRuleDao.clearExcludedTracks()
     }
 }

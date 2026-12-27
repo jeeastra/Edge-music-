@@ -94,7 +94,7 @@ class LiveLyricsWidget : GlanceAppWidget() {
                     Text(
                         text = s.title,
                         style = TextStyle(
-                            color = ColorProvider(WidgetColors.TextWhite),
+                            color = ColorProvider(WidgetColors.TextPrimary),
                             fontSize = 13.sp,
                             fontWeight = FontWeight.Bold,
                         ),
@@ -103,7 +103,7 @@ class LiveLyricsWidget : GlanceAppWidget() {
                     Text(
                         text = s.lyricsSourceBadge,
                         style = TextStyle(
-                            color = ColorProvider(WidgetColors.AmberPrimary),
+                            color = ColorProvider(WidgetColors.EmeraldGreen),
                             fontSize = 10.sp,
                             fontWeight = FontWeight.Medium,
                         ),
@@ -113,7 +113,7 @@ class LiveLyricsWidget : GlanceAppWidget() {
                 Box(
                     modifier = GlanceModifier
                         .size(36.dp)
-                        .background(WidgetColors.AmberPrimary)
+                        .background(WidgetColors.ElectricBlue)
                         .cornerRadius(18.dp)
                         .clickable(actionRunCallback<TogglePlayPauseAction>()),
                     contentAlignment = Alignment.Center,
@@ -151,7 +151,7 @@ class LiveLyricsWidget : GlanceAppWidget() {
                 Text(
                     text = s.activeLyric,
                     style = TextStyle(
-                        color = ColorProvider(WidgetColors.AmberPrimary),
+                        color = ColorProvider(WidgetColors.AquaTeal),
                         fontSize = 15.sp,
                         fontWeight = FontWeight.Bold,
                     ),

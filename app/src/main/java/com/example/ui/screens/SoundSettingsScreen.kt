@@ -57,6 +57,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
+import com.example.audio.PlaybackProgressState
 import com.example.audio.PlaybackUiState
 import com.example.model.AudioQualityMode
 import com.example.model.AudioSettingsState
@@ -81,6 +82,7 @@ import kotlin.math.sin
 fun SoundSettingsScreen(
     audioSettings: AudioSettingsState,
     playbackState: PlaybackUiState,
+    playbackProgress: PlaybackProgressState,
     onBack: () -> Unit,
     onSetEightDEnabled: (Boolean) -> Unit,
     onSetEightDRotationSeconds: (Float) -> Unit,
@@ -106,7 +108,7 @@ fun SoundSettingsScreen(
     )
 
     val displayedOrbitAngle = if (playbackState.isPlaying && audioSettings.eightDEnabled) {
-        playbackState.eightDAngleRadians
+        playbackProgress.eightDAngleRadians
     } else {
         previewAngle
     }
@@ -281,7 +283,7 @@ fun SoundSettingsScreen(
                                 Text(
                                     text = mode.label,
                                     style = MaterialTheme.typography.labelLarge,
-                                    color = if (selected) MatteBackground else TextSecondary,
+                                    color = if (selected) Color.White else TextSecondary,
                                     modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
                                 )
                             }
@@ -344,7 +346,7 @@ fun SoundSettingsScreen(
                                 Text(
                                     text = preset.displayName,
                                     style = MaterialTheme.typography.labelLarge,
-                                    color = if (selected) MatteBackground else TextSecondary,
+                                    color = if (selected) Color.White else TextSecondary,
                                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
                                 )
                             }
@@ -563,11 +565,12 @@ private fun EightDSoundstageRadar(
         val midR = outerR * 0.68f
         val innerR = outerR * 0.4f
 
-        val ringColor = if (enabled) AmberPrimary else TextTertiary
+        val ringColor = if (enabled) AmberGlow else TextTertiary
         drawCircle(
             brush = Brush.radialGradient(
                 colors = listOf(
-                    if (enabled) AmberCopper.copy(alpha = 0.25f) else Color.Transparent,
+                    if (enabled) AmberPrimary.copy(alpha = 0.22f) else Color.Transparent,
+                    if (enabled) AmberCopper.copy(alpha = 0.12f) else Color.Transparent,
                     Color.Transparent,
                 ),
                 center = center,
@@ -653,12 +656,16 @@ private fun TenBandEqCurveGraph(
             close()
         }
 
-        val strokeColor = if (enabled) AmberPrimary else TextTertiary
+        val strokeBrush = if (enabled) {
+            Brush.horizontalGradient(listOf(AmberPrimary, AmberGlow, AmberCopper))
+        } else {
+            Brush.horizontalGradient(listOf(TextTertiary, TextTertiary))
+        }
         drawPath(
             path = fillPath,
             brush = Brush.verticalGradient(
                 colors = listOf(
-                    strokeColor.copy(alpha = if (enabled) 0.28f else 0.1f),
+                    if (enabled) AmberGlow.copy(alpha = 0.28f) else TextTertiary.copy(alpha = 0.1f),
                     Color.Transparent,
                 ),
             ),
@@ -667,21 +674,25 @@ private fun TenBandEqCurveGraph(
         if (enabled) {
             drawPath(
                 path = splinePath,
-                color = AmberGlow.copy(alpha = 0.28f),
+                color = AmberGlow.copy(alpha = 0.30f),
                 style = Stroke(width = 7.dp.toPx(), cap = StrokeCap.Round),
             )
         }
 
         drawPath(
             path = splinePath,
-            color = strokeColor,
+            brush = strokeBrush,
             style = Stroke(width = 2.8.dp.toPx(), cap = StrokeCap.Round),
         )
 
         // Subtle node dots
-        points.forEach { p ->
+        points.forEachIndexed { idx, p ->
             drawCircle(
-                color = if (enabled) AmberPrimary else TextTertiary,
+                color = when {
+                    !enabled -> TextTertiary
+                    idx % 2 == 0 -> AmberPrimary
+                    else -> AmberCopper
+                },
                 radius = 3.dp.toPx(),
                 center = p,
             )

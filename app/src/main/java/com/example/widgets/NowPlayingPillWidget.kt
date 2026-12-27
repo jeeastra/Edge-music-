@@ -26,7 +26,6 @@ import androidx.glance.layout.ContentScale
 import androidx.glance.layout.Row
 import androidx.glance.layout.Spacer
 import androidx.glance.layout.fillMaxSize
-import androidx.glance.layout.fillMaxWidth
 import androidx.glance.layout.padding
 import androidx.glance.layout.size
 import androidx.glance.layout.width
@@ -38,16 +37,20 @@ import com.example.R
 
 object WidgetColors {
     val BgDark = Color(0xFF0D0D0F)
-    val SurfaceCard = Color(0xFF18181C)
-    val SurfaceElevated = Color(0xFF24242B)
-    val AmberPrimary = Color(0xFFF59E0B)
-    val AmberSoft = Color(0x33F59E0B)
-    val TextWhite = Color(0xFFF8FAFC)
+    val SurfaceCard = Color(0xFF15181E)
+    val SurfaceElevated = Color(0xFF1C232D)
+    val ElectricBlue = Color(0xFF0EA5E9)
+    val EmeraldGreen = Color(0xFF10B981)
+    val AquaTeal = Color(0xFF14B8A6)
+    val BlueSoft = Color(0x2B0EA5E9)
+    val GreenSoft = Color(0x2B10B981)
+    val OnAccent = Color(0xFFFFFFFF)
+    val TextPrimary = Color(0xFFF8FAFC)
     val TextMuted = Color(0xFF9CA3AF)
 }
 
 /**
- * Widget 1: Midnight Now Playing Pill (4x1 compact transport bar)
+ * Widget 1: Matte Dark Blue-Green Now Playing Pill (4x1 compact transport bar)
  */
 class NowPlayingPillWidget : GlanceAppWidget() {
     override val sizeMode = SizeMode.Single
@@ -106,7 +109,7 @@ class NowPlayingPillWidget : GlanceAppWidget() {
                     Text(
                         text = s.title,
                         style = TextStyle(
-                            color = ColorProvider(WidgetColors.TextWhite),
+                            color = ColorProvider(WidgetColors.TextPrimary),
                             fontSize = 14.sp,
                             fontWeight = FontWeight.Bold,
                         ),
@@ -115,7 +118,7 @@ class NowPlayingPillWidget : GlanceAppWidget() {
                     Text(
                         text = "${s.artist} · ${s.qualityBadge}",
                         style = TextStyle(
-                            color = ColorProvider(WidgetColors.AmberPrimary),
+                            color = ColorProvider(WidgetColors.AquaTeal),
                             fontSize = 11.sp,
                         ),
                         maxLines = 1,
@@ -142,7 +145,7 @@ class NowPlayingPillWidget : GlanceAppWidget() {
             Box(
                 modifier = GlanceModifier
                     .size(42.dp)
-                    .background(WidgetColors.AmberPrimary)
+                    .background(WidgetColors.ElectricBlue)
                     .cornerRadius(21.dp)
                     .clickable(actionRunCallback<TogglePlayPauseAction>()),
                 contentAlignment = Alignment.Center,

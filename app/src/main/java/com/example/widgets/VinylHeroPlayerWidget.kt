@@ -98,14 +98,14 @@ class VinylHeroPlayerWidget : GlanceAppWidget() {
                 Column(modifier = GlanceModifier.defaultWeight()) {
                     Box(
                         modifier = GlanceModifier
-                            .background(WidgetColors.AmberSoft)
+                            .background(WidgetColors.GreenSoft)
                             .cornerRadius(8.dp)
                             .padding(horizontal = 8.dp, vertical = 2.dp),
                     ) {
                         Text(
                             text = s.qualityBadge.uppercase(),
                             style = TextStyle(
-                                color = ColorProvider(WidgetColors.AmberPrimary),
+                                color = ColorProvider(WidgetColors.EmeraldGreen),
                                 fontSize = 10.sp,
                                 fontWeight = FontWeight.Bold,
                             ),
@@ -115,7 +115,7 @@ class VinylHeroPlayerWidget : GlanceAppWidget() {
                     Text(
                         text = s.title,
                         style = TextStyle(
-                            color = ColorProvider(WidgetColors.TextWhite),
+                            color = ColorProvider(WidgetColors.TextPrimary),
                             fontSize = 16.sp,
                             fontWeight = FontWeight.Bold,
                         ),
@@ -162,7 +162,7 @@ class VinylHeroPlayerWidget : GlanceAppWidget() {
                 Box(
                     modifier = GlanceModifier
                         .size(38.dp)
-                        .background(if (s.shuffleEnabled) WidgetColors.AmberSoft else WidgetColors.SurfaceCard)
+                        .background(if (s.shuffleEnabled) WidgetColors.BlueSoft else WidgetColors.SurfaceCard)
                         .cornerRadius(19.dp)
                         .clickable(actionRunCallback<ToggleShuffleAction>()),
                     contentAlignment = Alignment.Center,
@@ -195,7 +195,7 @@ class VinylHeroPlayerWidget : GlanceAppWidget() {
                 Box(
                     modifier = GlanceModifier
                         .size(44.dp)
-                        .background(WidgetColors.AmberPrimary)
+                        .background(WidgetColors.ElectricBlue)
                         .cornerRadius(22.dp)
                         .clickable(actionRunCallback<TogglePlayPauseAction>()),
                     contentAlignment = Alignment.Center,

@@ -3,6 +3,7 @@ package com.example
 import android.content.Context
 import com.example.audio.EightDAudioProcessor
 import com.example.audio.PlaybackManager
+import com.example.data.artwork.ArtworkRepository
 import com.example.data.local.EdgeDatabase
 import com.example.data.lyrics.LocalLyricsExtractor
 import com.example.data.lyrics.LrclibApi
@@ -21,6 +22,11 @@ class AppContainer(context: Context) {
     val musicLibraryRepository = MusicLibraryRepository(
         context = appContext,
         folderRuleDao = database.folderRuleDao(),
+    )
+
+    val artworkRepository = ArtworkRepository(
+        context = appContext,
+        artworkDao = database.artworkDao(),
     )
 
     val playlistRepository = PlaylistRepository(

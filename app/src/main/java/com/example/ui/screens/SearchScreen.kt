@@ -32,6 +32,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.example.audio.PlaybackUiState
@@ -132,7 +133,7 @@ fun SearchScreen(
                         Text(
                             text = "Sort: ${option.label}",
                             style = MaterialTheme.typography.labelLarge,
-                            color = if (selected) MatteBackground else TextSecondary,
+                            color = if (selected) Color.White else TextSecondary,
                             modifier = Modifier
                                 .border(
                                     1.dp,

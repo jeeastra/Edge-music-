@@ -5,19 +5,20 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 
-private val EdgeDarkColorScheme = darkColorScheme(
+private val EdgeDarkBlueGreenColorScheme = darkColorScheme(
     primary = AmberPrimary,
-    onPrimary = MatteBackground,
+    onPrimary = Color.White,
     primaryContainer = AmberMuted,
     onPrimaryContainer = TextPrimary,
     secondary = AmberCopper,
-    onSecondary = MatteBackground,
+    onSecondary = Color.White,
     secondaryContainer = SurfaceElevated,
     onSecondaryContainer = TextPrimary,
     tertiary = AmberGlow,
-    onTertiary = MatteBackground,
+    onTertiary = Color.White,
     background = MatteBackground,
     onBackground = TextPrimary,
     surface = SurfaceCard,
@@ -31,7 +32,7 @@ private val EdgeDarkColorScheme = darkColorScheme(
     outline = BorderSubtle,
     outlineVariant = BorderSubtle,
     error = StatusError,
-    onError = TextPrimary,
+    onError = Color.White,
 )
 
 private val EdgeShapes = Shapes(
@@ -47,7 +48,7 @@ fun EdgeMusicTheme(
     content: @Composable () -> Unit,
 ) {
     MaterialTheme(
-        colorScheme = EdgeDarkColorScheme,
+        colorScheme = EdgeDarkBlueGreenColorScheme,
         typography = EdgeTypography,
         shapes = EdgeShapes,
         content = content,

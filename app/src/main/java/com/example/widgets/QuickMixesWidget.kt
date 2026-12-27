@@ -81,7 +81,7 @@ class QuickMixesWidget : GlanceAppWidget() {
                 Text(
                     text = "EDGE MUSIC · QUICK MIXES",
                     style = TextStyle(
-                        color = ColorProvider(WidgetColors.TextWhite),
+                        color = ColorProvider(WidgetColors.TextPrimary),
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
                     ),
@@ -90,7 +90,7 @@ class QuickMixesWidget : GlanceAppWidget() {
                 Text(
                     text = "${s.totalSongsCount} songs",
                     style = TextStyle(
-                        color = ColorProvider(WidgetColors.AmberPrimary),
+                        color = ColorProvider(WidgetColors.EmeraldGreen),
                         fontSize = 11.sp,
                     ),
                 )
@@ -148,7 +148,7 @@ class QuickMixesWidget : GlanceAppWidget() {
     ) {
         Column(
             modifier = modifier
-                .background(if (highlighted) WidgetColors.AmberSoft else WidgetColors.SurfaceCard)
+                .background(if (highlighted) WidgetColors.BlueSoft else WidgetColors.SurfaceCard)
                 .cornerRadius(14.dp)
                 .clickable(actionStartActivity(onClickIntent))
                 .padding(horizontal = 12.dp, vertical = 10.dp),
@@ -156,7 +156,7 @@ class QuickMixesWidget : GlanceAppWidget() {
             Text(
                 text = title,
                 style = TextStyle(
-                    color = ColorProvider(if (highlighted) WidgetColors.AmberPrimary else WidgetColors.TextWhite),
+                    color = ColorProvider(if (highlighted) WidgetColors.ElectricBlue else WidgetColors.TextPrimary),
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Bold,
                 ),

@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="matte_black">#FF0D0D0F</color>
-    <color name="surface_dark">#FF18181C</color>
-    <color name="amber_gold">#FFF59E0B</color>
+    <color name="matte_bg">#FF0D0D0F</color>
+    <color name="surface_dark">#FF15181E</color>
+    <color name="electric_blue">#FF0EA5E9</color>
+    <color name="emerald_green">#FF10B981</color>
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
 </resources>

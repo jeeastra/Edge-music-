@@ -60,11 +60,10 @@ class SmartFilterSleepWidget : GlanceAppWidget() {
                 .padding(14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            // Smart Filter Row
             Row(
                 modifier = GlanceModifier
                     .fillMaxWidth()
-                    .background(if (s.smartFilterEnabled) WidgetColors.AmberSoft else WidgetColors.SurfaceCard)
+                    .background(if (s.smartFilterEnabled) WidgetColors.GreenSoft else WidgetColors.SurfaceCard)
                     .cornerRadius(16.dp)
                     .clickable(actionRunCallback<ToggleSmartFilterWidgetAction>())
                     .padding(horizontal = 12.dp, vertical = 10.dp),
@@ -81,14 +80,14 @@ class SmartFilterSleepWidget : GlanceAppWidget() {
                         text = if (s.smartFilterEnabled) "Music Only: ON" else "Music Filter: OFF",
                         style = TextStyle(
                             color = ColorProvider(
-                                if (s.smartFilterEnabled) WidgetColors.AmberPrimary else WidgetColors.TextWhite
+                                if (s.smartFilterEnabled) WidgetColors.EmeraldGreen else WidgetColors.TextPrimary
                             ),
                             fontSize = 13.sp,
                             fontWeight = FontWeight.Bold,
                         ),
                     )
                     Text(
-                        text = "${s.filteredOutCount} recordings/tones hidden",
+                        text = "${s.filteredOutCount} voices/clips hidden",
                         style = TextStyle(
                             color = ColorProvider(WidgetColors.TextMuted),
                             fontSize = 11.sp,
@@ -99,7 +98,6 @@ class SmartFilterSleepWidget : GlanceAppWidget() {
 
             Spacer(GlanceModifier.height(10.dp))
 
-            // Sleep Timer & Speed Row
             Row(
                 modifier = GlanceModifier
                     .fillMaxWidth()
@@ -115,7 +113,7 @@ class SmartFilterSleepWidget : GlanceAppWidget() {
                 Text(
                     text = if (s.sleepTimerMinutesLeft > 0) "Sleep: ${s.sleepTimerMinutesLeft}m" else "Sleep Timer",
                     style = TextStyle(
-                        color = ColorProvider(WidgetColors.TextWhite),
+                        color = ColorProvider(WidgetColors.TextPrimary),
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Medium,
                     ),
@@ -124,7 +122,7 @@ class SmartFilterSleepWidget : GlanceAppWidget() {
                 Text(
                     text = String.format("%.2gx", s.playbackSpeed),
                     style = TextStyle(
-                        color = ColorProvider(WidgetColors.AmberPrimary),
+                        color = ColorProvider(WidgetColors.ElectricBlue),
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
                     ),
@@ -167,7 +165,7 @@ class SmartFilterSleepWidget : GlanceAppWidget() {
     ) {
         Box(
             modifier = modifier
-                .background(if (active) WidgetColors.AmberPrimary else WidgetColors.SurfaceCard)
+                .background(if (active) WidgetColors.ElectricBlue else WidgetColors.SurfaceCard)
                 .cornerRadius(12.dp)
                 .clickable(
                     actionRunCallback<SetSleepTimerWidgetAction>(
@@ -180,7 +178,7 @@ class SmartFilterSleepWidget : GlanceAppWidget() {
             Text(
                 text = label,
                 style = TextStyle(
-                    color = ColorProvider(if (active) WidgetColors.BgDark else WidgetColors.TextWhite),
+                    color = ColorProvider(if (active) WidgetColors.OnAccent else WidgetColors.TextPrimary),
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
                 ),

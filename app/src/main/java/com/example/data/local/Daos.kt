@@ -88,4 +88,28 @@ interface FolderRuleDao {
 
     @Query("DELETE FROM folder_rules WHERE folderPath = :folderPath")
     suspend fun deleteRule(folderPath: String)
+
+    @Query("SELECT songId FROM excluded_tracks")
+    suspend fun getExcludedTrackIdsOnce(): List<Long>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun excludeTrack(entity: ExcludedTrackEntity)
+
+    @Query("DELETE FROM excluded_tracks")
+    suspend fun clearExcludedTracks()
+}
+
+@Dao
+interface ArtworkDao {
+    @Query("SELECT * FROM artwork_cache")
+    fun observeAllArtwork(): Flow<List<ArtworkCacheEntity>>
+
+    @Query("SELECT * FROM artwork_cache WHERE songId = :songId LIMIT 1")
+    suspend fun getArtwork(songId: Long): ArtworkCacheEntity?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertArtwork(entity: ArtworkCacheEntity)
+
+    @Query("DELETE FROM artwork_cache WHERE localFilePath IS NULL AND hasLocalArt = 0")
+    suspend fun clearMissingEntries()
 }

@@ -22,10 +22,14 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.coroutines.resume
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.sin
@@ -35,11 +39,14 @@ data class PlaybackUiState(
     val queue: List<Song> = emptyList(),
     val currentIndex: Int = -1,
     val isPlaying: Boolean = false,
-    val positionMs: Long = 0L,
-    val durationMs: Long = 0L,
     val shuffleEnabled: Boolean = false,
     val repeatMode: Int = Player.REPEAT_MODE_OFF,
     val sleepTimerRemainingMs: Long? = null,
+)
+
+data class PlaybackProgressState(
+    val positionMs: Long = 0L,
+    val durationMs: Long = 0L,
     val eightDAngleRadians: Float = 0f,
     val waveformBars: List<Float> = List(28) { 0.18f },
 )
@@ -57,10 +64,24 @@ class PlaybackManager(
     private val _state = MutableStateFlow(PlaybackUiState())
     val state: StateFlow<PlaybackUiState> = _state.asStateFlow()
 
+    private val _progressState = MutableStateFlow(PlaybackProgressState())
+    val progressState: StateFlow<PlaybackProgressState> = _progressState.asStateFlow()
+
     private var songLookup: Map<Long, Song> = emptyMap()
     private var tickerJob: Job? = null
     private var sleepTimerJob: Job? = null
     private var crossfadeTriggeredForIndex: Int = -1
+    @Volatile
+    private var cachedCrossfadeSeconds: Int = 0
+
+    init {
+        scope.launch {
+            audioSettingsStore.settingsFlow
+                .map { it.crossfadeSeconds }
+                .distinctUntilChanged()
+                .collect { cachedCrossfadeSeconds = it }
+        }
+    }
 
     fun connect() {
         if (controllerFuture != null) return
@@ -74,24 +95,67 @@ class PlaybackManager(
                     controller = mediaController
                     attachPlayerListeners(mediaController)
                     syncFromPlayer(mediaController)
-                    startTicker()
+                    if (mediaController.isPlaying) {
+                        startTicker()
+                    }
+                }.onFailure {
+                    controllerFuture = null
                 }
             },
             MoreExecutors.directExecutor(),
         )
     }
 
+    suspend fun awaitController(): MediaController? {
+        controller?.let { if (it.isConnected) return it }
+        connect()
+        val future = controllerFuture ?: return null
+        return withTimeoutOrNull(5000L) {
+            suspendCancellableCoroutine { cont ->
+                if (future.isDone) {
+                    val mc = runCatching { future.get() }.getOrNull()
+                    controller = mc
+                    cont.resume(mc)
+                } else {
+                    future.addListener(
+                        {
+                            val mc = runCatching { future.get() }.getOrNull()
+                            if (mc != null && controller == null) {
+                                controller = mc
+                                attachPlayerListeners(mc)
+                                syncFromPlayer(mc)
+                            }
+                            if (cont.isActive) cont.resume(mc)
+                        },
+                        MoreExecutors.directExecutor(),
+                    )
+                }
+            }
+        }
+    }
+
     fun updateCatalogLookup(songs: List<Song>) {
         songLookup = songs.associateBy { it.id }
+        val activeId = _state.value.currentSong?.id ?: return
+        val enriched = songLookup[activeId] ?: return
+        if (enriched != _state.value.currentSong) {
+            _state.update { state ->
+                state.copy(
+                    currentSong = enriched,
+                    queue = state.queue.map { songLookup[it.id] ?: it },
+                )
+            }
+        }
     }
 
     fun playSong(song: Song, queue: List<Song>) {
+        scope.launch { playSongAsync(song, queue) }
+    }
+
+    suspend fun playSongAsync(song: Song, queue: List<Song>) {
         val targetQueue = queue.ifEmpty { listOf(song) }
         val startIndex = targetQueue.indexOfFirst { it.id == song.id }.coerceAtLeast(0)
-        val mc = controller ?: run {
-            connect()
-            return
-        }
+        val mc = awaitController() ?: return
 
         val mediaItems = targetQueue.map { it.toMediaItem() }
         crossfadeTriggeredForIndex = -1
@@ -105,38 +169,66 @@ class PlaybackManager(
                 currentSong = targetQueue[startIndex],
                 queue = targetQueue,
                 currentIndex = startIndex,
-                durationMs = targetQueue[startIndex].durationMs,
-                positionMs = 0L,
+                isPlaying = true,
             )
         }
-        scope.launch { playlistRepository.recordPlayback(targetQueue[startIndex].id) }
+        _progressState.update {
+            it.copy(
+                positionMs = 0L,
+                durationMs = targetQueue[startIndex].durationMs,
+            )
+        }
+        startTicker()
+        playlistRepository.recordPlayback(targetQueue[startIndex].id)
+        WidgetSnapshotUpdater.syncFromAppAndRefreshAll(context)
     }
 
     fun togglePlayPause() {
-        val mc = controller ?: return
-        if (mc.isPlaying) mc.pause() else mc.play()
+        scope.launch { togglePlayPauseAsync() }
+    }
+
+    suspend fun togglePlayPauseAsync(): Boolean {
+        val mc = awaitController() ?: return false
+        if (mc.mediaItemCount == 0) return false
+        if (mc.isPlaying) {
+            mc.pause()
+        } else {
+            mc.play()
+        }
+        return true
     }
 
     fun seekTo(positionMs: Long) {
         val mc = controller ?: return
         val clamped = positionMs.coerceAtLeast(0L)
         mc.seekTo(clamped)
-        _state.update { it.copy(positionMs = clamped) }
+        _progressState.update { it.copy(positionMs = clamped) }
     }
 
     fun next() {
-        val mc = controller ?: return
+        scope.launch { nextAsync() }
+    }
+
+    suspend fun nextAsync(): Boolean {
+        val mc = awaitController() ?: return false
+        if (mc.mediaItemCount == 0) return false
         mc.volume = 1f
         if (mc.hasNextMediaItem()) {
             mc.seekToNextMediaItem()
-        } else if (mc.mediaItemCount > 0) {
+        } else {
             mc.seekTo(0, 0L)
         }
         mc.play()
+        return true
     }
 
     fun previous() {
-        val mc = controller ?: return
+        scope.launch { previousAsync() }
+    }
+
+    suspend fun previousAsync(): Boolean {
+        val mc = awaitController() ?: return false
+        if (mc.mediaItemCount == 0) return false
         mc.volume = 1f
         if (mc.currentPosition > 3500L) {
             mc.seekTo(0L)
@@ -146,10 +238,15 @@ class PlaybackManager(
             mc.seekTo(0L)
         }
         mc.play()
+        return true
     }
 
     fun toggleShuffle() {
-        val mc = controller ?: return
+        scope.launch { toggleShuffleAsync() }
+    }
+
+    suspend fun toggleShuffleAsync() {
+        val mc = awaitController() ?: return
         val next = !mc.shuffleModeEnabled
         mc.shuffleModeEnabled = next
         _state.update { it.copy(shuffleEnabled = next) }
@@ -191,6 +288,7 @@ class PlaybackManager(
                 controller?.pause()
                 controller?.volume = 1f
                 _state.update { it.copy(sleepTimerRemainingMs = null) }
+                WidgetSnapshotUpdater.syncFromAppAndRefreshAll(context)
             }
         }
     }
@@ -199,6 +297,14 @@ class PlaybackManager(
         mc.addListener(object : Player.Listener {
             override fun onIsPlayingChanged(isPlaying: Boolean) {
                 _state.update { it.copy(isPlaying = isPlaying) }
+                if (isPlaying) {
+                    startTicker()
+                } else {
+                    tickerJob?.cancel()
+                    _progressState.update {
+                        it.copy(waveformBars = buildWaveformBars(0.05f, 0, isPlaying = false))
+                    }
+                }
                 scope.launch { WidgetSnapshotUpdater.syncFromAppAndRefreshAll(context) }
             }
 
@@ -208,15 +314,16 @@ class PlaybackManager(
                 val songId = mediaItem?.mediaId?.toLongOrNull()
                 val resolved = songId?.let { songLookup[it] }
                 val idx = mc.currentMediaItemIndex
+                val activeSong = resolved ?: _state.value.queue.getOrNull(idx)
+                val dur = activeSong?.durationMs ?: mc.duration.coerceAtLeast(0L)
                 _state.update { state ->
-                    val fallback = state.queue.getOrNull(idx)
-                    val activeSong = resolved ?: fallback
                     state.copy(
                         currentSong = activeSong,
                         currentIndex = idx,
-                        durationMs = activeSong?.durationMs ?: mc.duration.coerceAtLeast(0L),
-                        positionMs = 0L,
                     )
+                }
+                _progressState.update {
+                    it.copy(positionMs = 0L, durationMs = dur)
                 }
                 if (songId != null) {
                     scope.launch { playlistRepository.recordPlayback(songId) }
@@ -238,66 +345,69 @@ class PlaybackManager(
     private fun syncFromPlayer(mc: MediaController) {
         val songId = mc.currentMediaItem?.mediaId?.toLongOrNull()
         val activeSong = songId?.let { songLookup[it] }
+        val dur = mc.duration.takeIf { d -> d > 0 } ?: activeSong?.durationMs ?: 0L
         _state.update {
             it.copy(
                 currentSong = activeSong ?: it.currentSong,
                 currentIndex = mc.currentMediaItemIndex,
                 isPlaying = mc.isPlaying,
-                positionMs = mc.currentPosition.coerceAtLeast(0L),
-                durationMs = mc.duration.takeIf { d -> d > 0 } ?: activeSong?.durationMs ?: 0L,
                 shuffleEnabled = mc.shuffleModeEnabled,
                 repeatMode = mc.repeatMode,
+            )
+        }
+        _progressState.update {
+            it.copy(
+                positionMs = mc.currentPosition.coerceAtLeast(0L),
+                durationMs = dur,
             )
         }
     }
 
     private fun startTicker() {
-        tickerJob?.cancel()
+        if (tickerJob?.isActive == true) return
         tickerJob = scope.launch {
             var tick = 0
             while (isActive) {
                 val mc = controller
-                if (mc != null) {
+                if (mc != null && mc.isPlaying) {
                     val pos = mc.currentPosition.coerceAtLeast(0L)
                     val dur = mc.duration.takeIf { d -> d > 0 } ?: _state.value.currentSong?.durationMs ?: 0L
-                    val playing = mc.isPlaying
 
-                    // Smooth crossfade volume ramp near track end when crossfade > 0
-                    if (playing && dur > 12_000L && mc.hasNextMediaItem()) {
-                        val crossfadeSec = audioSettingsStore.settingsFlow.first().crossfadeSeconds
-                        if (crossfadeSec > 0) {
-                            val fadeMs = crossfadeSec * 1000L
-                            val remaining = dur - pos
-                            if (remaining in 150L..fadeMs) {
-                                mc.volume = (remaining.toFloat() / fadeMs.toFloat()).coerceIn(0.12f, 1f)
-                                crossfadeTriggeredForIndex = mc.currentMediaItemIndex
-                            } else if (crossfadeTriggeredForIndex != mc.currentMediaItemIndex &&
-                                _state.value.sleepTimerRemainingMs == null
-                            ) {
-                                mc.volume = 1f
-                            }
+                    // Smooth crossfade volume ramp near track end using cached setting (zero DataStore I/O)
+                    val crossfadeSec = cachedCrossfadeSeconds
+                    if (crossfadeSec > 0 && dur > 12_000L && mc.hasNextMediaItem()) {
+                        val fadeMs = crossfadeSec * 1000L
+                        val remaining = dur - pos
+                        if (remaining in 150L..fadeMs) {
+                            mc.volume = (remaining.toFloat() / fadeMs.toFloat()).coerceIn(0.12f, 1f)
+                            crossfadeTriggeredForIndex = mc.currentMediaItemIndex
+                        } else if (crossfadeTriggeredForIndex != mc.currentMediaItemIndex &&
+                            _state.value.sleepTimerRemainingMs == null
+                        ) {
+                            mc.volume = 1f
                         }
                     }
 
-                    val amp = if (playing) eightDAudioProcessor.currentAmplitude else 0.05f
+                    val amp = eightDAudioProcessor.currentAmplitude
                     val angle = eightDAudioProcessor.currentAngleRadians
-                    val bars = buildWaveformBars(amp, tick, playing)
+                    val bars = buildWaveformBars(amp, tick, isPlaying = true)
 
-                    _state.update {
-                        it.copy(
-                            isPlaying = playing,
-                            positionMs = pos,
-                            durationMs = dur,
-                            eightDAngleRadians = angle,
-                            waveformBars = bars,
-                        )
+                    _progressState.value = PlaybackProgressState(
+                        positionMs = pos,
+                        durationMs = dur,
+                        eightDAngleRadians = angle,
+                        waveformBars = bars,
+                    )
+
+                    // Only refresh LiveLyricsWidget if user actually placed it AND lyric line changed (~1.3s check)
+                    if (tick % 6 == 0) {
+                        WidgetSnapshotUpdater.refreshLiveLyricsIfChanged(context, _state.value.currentSong, pos)
                     }
-                    if (playing && tick % 20 == 0) {
-                        WidgetSnapshotUpdater.syncFromAppAndRefreshAll(context)
-                    }
+                } else {
+                    break
                 }
                 tick++
-                delay(90L)
+                delay(220L)
             }
         }
     }
@@ -313,8 +423,8 @@ class PlaybackManager(
         val baseAmp = (amplitude * 2.2f).coerceIn(0.28f, 1f)
         return List(count) { idx ->
             val centerEnv = 1f - (abs(idx - (count - 1) / 2f) / (count * 0.56f)) * 0.65f
-            val wave1 = sin((tick * 0.35 + idx * 0.55) % (2.0 * PI)).toFloat()
-            val wave2 = sin((tick * 0.22 - idx * 0.85) % (2.0 * PI)).toFloat()
+            val wave1 = sin((tick * 0.45 + idx * 0.55) % (2.0 * PI)).toFloat()
+            val wave2 = sin((tick * 0.28 - idx * 0.85) % (2.0 * PI)).toFloat()
             val shaped = 0.22f + baseAmp * centerEnv * (0.48f + 0.32f * abs(wave1) + 0.20f * abs(wave2))
             shaped.coerceIn(0.12f, 1f)
         }

@@ -74,7 +74,7 @@ class EightDAudioDspWidget : GlanceAppWidget() {
                 Text(
                     text = "SOUNDSTAGE & 8D",
                     style = TextStyle(
-                        color = ColorProvider(WidgetColors.TextWhite),
+                        color = ColorProvider(WidgetColors.TextPrimary),
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
                     ),
@@ -83,7 +83,7 @@ class EightDAudioDspWidget : GlanceAppWidget() {
                 Text(
                     text = "Bass ${s.bassBoostPercent}%",
                     style = TextStyle(
-                        color = ColorProvider(WidgetColors.AmberPrimary),
+                        color = ColorProvider(WidgetColors.EmeraldGreen),
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Medium,
                     ),
@@ -96,11 +96,10 @@ class EightDAudioDspWidget : GlanceAppWidget() {
                 modifier = GlanceModifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                // 8D Binaural Toggle Tile
                 Column(
                     modifier = GlanceModifier
                         .defaultWeight()
-                        .background(if (s.eightDEnabled) WidgetColors.AmberSoft else WidgetColors.SurfaceCard)
+                        .background(if (s.eightDEnabled) WidgetColors.BlueSoft else WidgetColors.SurfaceCard)
                         .cornerRadius(16.dp)
                         .clickable(actionRunCallback<ToggleEightDWidgetAction>())
                         .padding(10.dp),
@@ -108,7 +107,7 @@ class EightDAudioDspWidget : GlanceAppWidget() {
                     Text(
                         text = "8D Surround",
                         style = TextStyle(
-                            color = ColorProvider(WidgetColors.TextWhite),
+                            color = ColorProvider(WidgetColors.TextPrimary),
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Bold,
                         ),
@@ -117,7 +116,7 @@ class EightDAudioDspWidget : GlanceAppWidget() {
                     Text(
                         text = if (s.eightDEnabled) "ACTIVE · 360°" else "OFF",
                         style = TextStyle(
-                            color = ColorProvider(if (s.eightDEnabled) WidgetColors.AmberPrimary else WidgetColors.TextMuted),
+                            color = ColorProvider(if (s.eightDEnabled) WidgetColors.ElectricBlue else WidgetColors.TextMuted),
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,
                         ),
@@ -126,11 +125,10 @@ class EightDAudioDspWidget : GlanceAppWidget() {
 
                 Spacer(GlanceModifier.width(8.dp))
 
-                // Spatial Audio Toggle Tile
                 Column(
                     modifier = GlanceModifier
                         .defaultWeight()
-                        .background(if (s.spatialEnabled) WidgetColors.AmberSoft else WidgetColors.SurfaceCard)
+                        .background(if (s.spatialEnabled) WidgetColors.GreenSoft else WidgetColors.SurfaceCard)
                         .cornerRadius(16.dp)
                         .clickable(actionRunCallback<ToggleSpatialWidgetAction>())
                         .padding(10.dp),
@@ -138,7 +136,7 @@ class EightDAudioDspWidget : GlanceAppWidget() {
                     Text(
                         text = "Spatial Audio",
                         style = TextStyle(
-                            color = ColorProvider(WidgetColors.TextWhite),
+                            color = ColorProvider(WidgetColors.TextPrimary),
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Bold,
                         ),
@@ -147,7 +145,7 @@ class EightDAudioDspWidget : GlanceAppWidget() {
                     Text(
                         text = if (s.spatialEnabled) "WIDE STAGE" else "OFF",
                         style = TextStyle(
-                            color = ColorProvider(if (s.spatialEnabled) WidgetColors.AmberPrimary else WidgetColors.TextMuted),
+                            color = ColorProvider(if (s.spatialEnabled) WidgetColors.EmeraldGreen else WidgetColors.TextMuted),
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,
                         ),
@@ -157,7 +155,6 @@ class EightDAudioDspWidget : GlanceAppWidget() {
 
             Spacer(GlanceModifier.height(8.dp))
 
-            // 10-Band EQ Preset Cycler Row
             Row(
                 modifier = GlanceModifier
                     .fillMaxWidth()
@@ -183,14 +180,14 @@ class EightDAudioDspWidget : GlanceAppWidget() {
                 )
                 Box(
                     modifier = GlanceModifier
-                        .background(WidgetColors.AmberPrimary)
+                        .background(WidgetColors.ElectricBlue)
                         .cornerRadius(8.dp)
                         .padding(horizontal = 8.dp, vertical = 3.dp),
                 ) {
                     Text(
                         text = s.eqPresetName,
                         style = TextStyle(
-                            color = ColorProvider(WidgetColors.BgDark),
+                            color = ColorProvider(WidgetColors.OnAccent),
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,
                         ),

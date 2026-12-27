@@ -1,14 +1,11 @@
 package com.example.ui
 
-import android.app.Application
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.example.AppContainer
-import com.example.widgets.WidgetIntentExtras
-import com.example.widgets.WidgetSnapshotUpdater
+import com.example.audio.PlaybackProgressState
 import com.example.audio.PlaybackUiState
-import com.example.data.local.PlaylistEntity
 import com.example.data.local.PlaylistTrackEntity
 import com.example.model.AudioQualityMode
 import com.example.model.AudioSettingsState
@@ -21,7 +18,10 @@ import com.example.model.PlaylistWithCount
 import com.example.model.Song
 import com.example.model.SortOption
 import com.example.model.TrackLyrics
+import com.example.widgets.WidgetIntentExtras
+import com.example.widgets.WidgetSnapshotUpdater
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -50,13 +50,35 @@ class MainViewModel(
 ) : ViewModel() {
 
     private val libraryRepo = container.musicLibraryRepository
+    private val artworkRepo = container.artworkRepository
     private val playlistRepo = container.playlistRepository
     private val lyricsRepo = container.lyricsRepository
     private val settingsStore = container.audioSettingsStore
     private val playbackManager = container.playbackManager
 
-    private val _libraryState = MutableStateFlow(LibraryScanUiState())
-    val libraryState: StateFlow<LibraryScanUiState> = _libraryState.asStateFlow()
+    private val _rawLibraryState = MutableStateFlow(LibraryScanUiState())
+
+    val libraryState: StateFlow<LibraryScanUiState> = combine(
+        _rawLibraryState,
+        artworkRepo.downloadedArtworkMap,
+    ) { raw, artworkMap ->
+        val enriched = if (artworkMap.isEmpty()) {
+            raw.songs
+        } else {
+            raw.songs.map { song ->
+                val downloadedUri = artworkMap[song.id]
+                if (downloadedUri != null) song.copy(albumArtUri = downloadedUri) else song
+            }
+        }
+        playbackManager.updateCatalogLookup(enriched)
+        raw.copy(songs = enriched)
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5000),
+        initialValue = LibraryScanUiState(),
+    )
+
+    private val enrichedSongsFlow = libraryState.map { it.songs }
 
     private val _searchQuery = MutableStateFlow("")
     val searchQuery: StateFlow<String> = _searchQuery.asStateFlow()
@@ -70,7 +92,11 @@ class MainViewModel(
     private val _isFetchingLyrics = MutableStateFlow(false)
     val isFetchingLyrics: StateFlow<Boolean> = _isFetchingLyrics.asStateFlow()
 
+    private val _isFetchingArtwork = MutableStateFlow(false)
+    val isFetchingArtwork: StateFlow<Boolean> = _isFetchingArtwork.asStateFlow()
+
     val playbackState: StateFlow<PlaybackUiState> = playbackManager.state
+    val progressState: StateFlow<PlaybackProgressState> = playbackManager.progressState
 
     val audioSettings: StateFlow<AudioSettingsState> = settingsStore.settingsFlow.stateIn(
         scope = viewModelScope,
@@ -85,7 +111,7 @@ class MainViewModel(
     )
 
     val recentSongs: StateFlow<List<Song>> = combine(
-        _libraryState.map { it.songs },
+        enrichedSongsFlow,
         playlistRepo.recentHistoryIds,
     ) { songs, historyIds ->
         val map = songs.associateBy { it.id }
@@ -97,7 +123,7 @@ class MainViewModel(
     )
 
     val filteredHomeSongs: StateFlow<List<Song>> = combine(
-        _libraryState.map { it.songs },
+        enrichedSongsFlow,
         recentSongs,
         _homeChip,
     ) { allSongs, recents, chip ->
@@ -113,7 +139,7 @@ class MainViewModel(
     )
 
     val searchResults: StateFlow<List<Song>> = combine(
-        _libraryState.map { it.songs },
+        enrichedSongsFlow,
         _searchQuery,
         _sortOption,
     ) { songs, query, sort ->
@@ -141,7 +167,7 @@ class MainViewModel(
     val playlists: StateFlow<List<PlaylistWithCount>> = combine(
         playlistRepo.playlists,
         playlistRepo.allPlaylistTracks,
-        _libraryState.map { it.songs },
+        enrichedSongsFlow,
     ) { list, entries, songs ->
         val songMap = songs.associateBy { it.id }
         val grouped = entries.groupBy { it.playlistId }
@@ -195,19 +221,20 @@ class MainViewModel(
         initialValue = 0,
     )
 
+    private var scanJob: Job? = null
+    private var artworkJob: Job? = null
+
     init {
         playbackManager.connect()
-        // Re-scan whenever Smart Filter setting changes and permission is granted
         viewModelScope.launch {
             settingsStore.settingsFlow
                 .distinctUntilChangedBy { it.smartMusicFilterEnabled }
                 .collect {
-                    if (_libraryState.value.hasPermission) {
+                    if (_rawLibraryState.value.hasPermission) {
                         scanLibrary()
                     }
                 }
         }
-        // Keep home-screen widgets synchronized with audio DSP & favorite state
         viewModelScope.launch {
             combine(settingsStore.settingsFlow, favoriteIds) { _, _ -> Unit }
                 .collect {
@@ -217,19 +244,19 @@ class MainViewModel(
     }
 
     fun onPermissionResult(granted: Boolean) {
-        _libraryState.update { it.copy(hasPermission = granted) }
+        _rawLibraryState.update { it.copy(hasPermission = granted) }
         if (granted) {
             scanLibrary()
         }
     }
 
     fun scanLibrary() {
-        viewModelScope.launch {
-            _libraryState.update { it.copy(isScanning = true) }
+        scanJob?.cancel()
+        scanJob = viewModelScope.launch {
+            _rawLibraryState.update { it.copy(isScanning = true) }
             val smartFilter = audioSettings.value.smartMusicFilterEnabled
             val result = libraryRepo.scanDeviceLibrary(smartFilter)
-            playbackManager.updateCatalogLookup(result.songs)
-            _libraryState.update {
+            _rawLibraryState.update {
                 it.copy(
                     isScanning = false,
                     songs = result.songs,
@@ -245,11 +272,47 @@ class MainViewModel(
                 filteredOutCount = result.filteredOutCount,
             )
             lyricsRepo.enqueueBackgroundSyncForLibrary(result.songs)
+            startBackgroundArtworkDownload(result.songs, forceRefresh = false)
+        }
+    }
+
+    private fun startBackgroundArtworkDownload(songs: List<Song>, forceRefresh: Boolean) {
+        if (songs.isEmpty()) return
+        artworkJob?.cancel()
+        artworkJob = viewModelScope.launch {
+            _isFetchingArtwork.value = true
+            runCatching {
+                if (forceRefresh) {
+                    artworkRepo.forceRefreshMissingArtwork(songs)
+                } else {
+                    artworkRepo.resolveMissingArtworkBatch(songs)
+                }
+            }
+            _isFetchingArtwork.value = false
+            WidgetSnapshotUpdater.syncFromAppAndRefreshAll(container.appContext)
+        }
+    }
+
+    fun refreshMissingArtwork() {
+        startBackgroundArtworkDownload(libraryState.value.songs, forceRefresh = true)
+    }
+
+    fun hideTrack(song: Song) {
+        viewModelScope.launch {
+            libraryRepo.hideTrack(song)
+            scanLibrary()
+        }
+    }
+
+    fun restoreHiddenTracks() {
+        viewModelScope.launch {
+            libraryRepo.restoreAllHiddenTracks()
+            scanLibrary()
         }
     }
 
     fun launchWidgetMix(filter: String) {
-        val songs = _libraryState.value.songs
+        val songs = libraryState.value.songs
         if (songs.isEmpty()) return
         val targetQueue = when (filter) {
             WidgetIntentExtras.FILTER_RECENT -> recentSongs.value.ifEmpty { songs }
@@ -294,7 +357,7 @@ class MainViewModel(
     }
 
     fun syncAllLyricsNow() {
-        lyricsRepo.enqueueBackgroundSyncForLibrary(_libraryState.value.songs)
+        lyricsRepo.enqueueBackgroundSyncForLibrary(libraryState.value.songs)
     }
 
     fun toggleFavorite(songId: Long) {
@@ -339,7 +402,7 @@ class MainViewModel(
 
     fun observePlaylistSongs(playlistId: Long) = combine(
         playlistRepo.observeTracksForPlaylist(playlistId),
-        _libraryState.map { it.songs },
+        enrichedSongsFlow,
     ) { entries: List<PlaylistTrackEntity>, songs: List<Song> ->
         val map = songs.associateBy { it.id }
         entries.mapNotNull { map[it.songId] }
