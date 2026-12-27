@@ -1,0 +1,9 @@
+<resources>
+    <string name="app_name">Edge music</string>
+    <string name="widget_now_playing_pill_desc">Compact matte-dark player bar with album art and transport controls.</string>
+    <string name="widget_vinyl_hero_desc">Expanded Now Playing card with album art, Hi-Res badge, Favorite, Shuffle, and Live Lyrics shortcut.</string>
+    <string name="widget_live_lyrics_desc">Time-synced LRCLIB lyrics card showing active glowing lyrics on your home screen.</string>
+    <string name="widget_eight_d_dsp_desc">Instant toggles for 8D Binaural Surround, Spatial Audio, and 10-Band EQ presets.</string>
+    <string name="widget_quick_mixes_desc">One-tap launchers for Quick Play, Recently Played, Hi-Res FLAC, and Liked Songs.</string>
+    <string name="widget_filter_timer_desc">Smart Music-Only Filter toggle, Sleep Timer presets, and Playback Speed controls.</string>
+</resources>

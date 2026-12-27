@@ -1,0 +1,6 @@
+{
+  "name": "Edge music",
+  "description": "Minimalist matte-dark high-resolution local music player with smart non-duration filtering, 10-band equalizer, 8D binaural surround, and offline-cached LRCLIB live lyrics.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
